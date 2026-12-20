@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Crew } from '../js/crew.js';
+import { OrderSystem } from '../js/orders.js';
+import { EconomySystem } from '../js/economy.js';
+import { ManagementSystem } from '../js/management.js';
+
+test('equipe assume comandas, cozinha, entrega e recebe pagamento', () => {
+  const ui = { updateOrderPanel() {}, showToast() {}, showOrderResult() {} };
+  const economy = new EconomySystem();
+  economy.state.balanceCents = 500000;
+  const management = new ManagementSystem(economy);
+  const orders = new OrderSystem(ui);
+  orders.addCompletionListener((o, r, s) => economy.recordCompletedOrder(o, r, s));
+  management.hireStaff('pizzaiolo');
+  management.hireStaff('attendant');
+  management.staff.getAll('pizzaiolo')[0].level = 3;
+  const crew = new Crew({ management, orders, pizza: { isInOven: false }, customers: { customerAtCounter: () => null, waitingForOrder: () => 0, takeOrder: () => false } });
+  orders.activate(orders.createOrder('a'));
+  orders.activate(orders.createOrder('b'));
+  const before = economy.state.balanceCents;
+  for (let i = 0; i < 1200; i++) crew.update(.5);
+  assert.equal(orders.tickets.length, 0);
+  assert.ok(economy.state.balanceCents > before);
+  const cook = management.staff.getAll('pizzaiolo')[0];
+  assert.equal(cook.done, 2);
+  assert.equal(cook.level, 3);
+  cook.done = 20;
+  assert.equal(management.upgradeStaff(cook.id).ok, true);
+  assert.equal(management.expandOven().ok, true);
+  assert.equal(management.ovenSlots, 2);
+});
