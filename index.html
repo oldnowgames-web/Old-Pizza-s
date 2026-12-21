@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#17120f" />
+  <title>Old Pizza’s — Simulador de Pizzaria</title>
+  <link rel="stylesheet" href="./css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="game-container" aria-label="Old Pizza’s">
+    <div id="vignette" class="vignette"></div>
+
+    <div id="loading-screen" class="screen-layer">
+      <div class="loading-card">
+        <div class="brand-mark">OLD <span>PIZZA’S</span></div>
+        <p>PREPARANDO A COZINHA</p>
+        <div class="loading-track"><div id="loading-progress"></div></div>
+      </div>
+    </div>
+
+    <div id="start-screen" class="screen-layer start-screen hidden">
+      <div class="start-bg" aria-hidden="true"></div>
+      <div class="start-embers" aria-hidden="true"></div>
+      <div class="start-stage">
+        <h1 class="start-logo" aria-label="Old Pizza’s — Simulador de Pizzaria">
+          <span class="logo-old">Old</span>
+          <span class="logo-pizzas">Pizza’s</span>
+          <span class="logo-sub">Simulador de Pizzaria</span>
+        </h1>
+        <canvas id="start-pizza" aria-hidden="true"></canvas>
+        <section class="start-actions" aria-label="Menu principal">
+          <div id="start-menu-view">
+            <button id="continue-button" class="primary-button start-big" disabled>
+              <span class="start-menu-title">CONTINUAR <span>→</span></span>
+              <small id="continue-summary">Nenhum jogo salvo</small>
+            </button>
+            <button id="new-game-button" class="primary-button start-big">
+              <span class="start-menu-title">NOVO JOGO</span>
+              <small>Começa do zero com tutorial</small>
+            </button>
+          </div>
+          <div id="start-ready-view" class="hidden">
+            <p class="start-ready-text">Tudo zerado: R$ 500,00 no caixa, dia 1 e tutorial pronto. Boa sorte com a pizzaria!</p>
+            <button id="start-button" class="primary-button start-big"><span class="start-menu-title">ENTRAR NA PIZZARIA <span>→</span></span></button>
+          </div>
+          <div class="start-links">
+            <button class="primary-button start-pill" data-open="credits-modal">CRÉDITOS</button>
+            <button class="primary-button start-pill" data-open="howto-modal">COMO JOGAR</button>
+          </div>
+        </section>
+      </div>
+      <div id="howto-modal" class="start-modal start-info hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+        <div class="start-modal-card">
+          <div class="start-modal-icon">🍕</div>
+          <h2 id="howto-title">Como jogar</h2>
+          <p>Você cuida da sua própria pizzaria. Atenda os pedidos e faça o negócio crescer.</p>
+          <ol class="start-modal-list">
+            <li>Veja o pedido do cliente.</li>
+            <li>Abra a massa e coloque molho, queijo e coberturas.</li>
+            <li>Asse no forno, de olho na temperatura e no tempo.</li>
+            <li>Corte, embale e entregue.</li>
+            <li>Use o dinheiro para repor o estoque e melhorar a loja.</li>
+          </ol>
+          <p class="start-modal-note">W A S D: andar · Mouse: olhar · Clique: pegar e usar · E: interagir · ESC: menu</p>
+          <button class="primary-button" data-close>ENTENDI</button>
+        </div>
+      </div>
+      <div id="credits-modal" class="start-modal start-info hidden" role="dialog" aria-modal="true" aria-labelledby="credits-title">
+        <div class="start-modal-card">
+          <div class="start-modal-icon">⭐</div>
+          <h2 id="credits-title">Créditos</h2>
+          <p class="start-credit">Desenvolvido por <b>Old Now Games</b></p>
+          <p class="start-credit">Modelos 3D: “Desk” por <b>Quaternius</b> · “Computer” por <b>Poly by Google</b></p>
+          <button class="primary-button" data-close>VOLTAR</button>
+        </div>
+      </div>
+      <div id="new-game-modal" class="start-modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="new-game-title">
+        <div class="start-modal-card">
+          <div class="start-modal-icon">⚠️</div>
+          <h2 id="new-game-title">Começar um novo jogo?</h2>
+          <p>Seu progresso salvo será <b>apagado</b> e não poderá ser recuperado:</p>
+          <ul id="new-game-summary" class="start-modal-list"></ul>
+          <p class="start-modal-note">Dinheiro, estoque, equipamentos, equipe, reputação e tutorial voltam ao início.</p>
+          <div class="start-modal-actions">
+            <button id="new-game-cancel" class="secondary-button">CANCELAR</button>
+            <button id="new-game-confirm" class="danger-button">APAGAR E COMEÇAR</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="pause-screen" class="screen-layer hidden">
+      <div class="pause-card">
+        <section id="pause-main-view">
+          <div class="eyebrow">OLD PIZZA’S</div>
+          <h2>MENU DO JOGO</h2>
+          <p>O que deseja fazer?</p>
+          <div class="pause-actions">
+            <button id="resume-button" class="primary-button">CONTINUAR <span>→</span></button>
+            <button id="options-button" class="secondary-button">OPÇÕES (SOM, MOUSE, GRÁFICOS)</button>
+            <button id="controls-button" class="secondary-button">CONTROLES</button>
+            <button id="tutorial-button" class="secondary-button">REFAZER TUTORIAL PRÁTICO</button>
+            <button id="finance-button" class="secondary-button">PAINEL FINANCEIRO</button>
+            <button id="management-button" class="secondary-button">ADMINISTRAÇÃO DA PIZZARIA</button>
+            <button id="home-button" class="secondary-button">VOLTAR AO INÍCIO</button>
+          </div>
+        </section>
+
+        <section id="options-view" class="hidden" aria-label="Opções do jogo">
+          <div class="eyebrow">AJUSTES</div>
+          <h2>OPÇÕES</h2>
+          <div class="options-grid">
+            <label>Volume geral <input type="range" id="opt-master" min="0" max="100"><b></b></label>
+            <label>Música <input type="range" id="opt-music" min="0" max="100"><b></b></label>
+            <label>Efeitos sonoros <input type="range" id="opt-sfx" min="0" max="100"><b></b></label>
+            <label>Sensibilidade do mouse <input type="range" id="opt-sens" min="30" max="250"><b></b></label>
+            <label>Qualidade gráfica
+              <select id="opt-quality"><option value="low">Baixa (PCs fracos)</option><option value="medium">Média</option><option value="high">Alta</option></select></label>
+          </div>
+          <h3>Teclas de movimento</h3>
+          <div class="key-grid" id="key-grid"></div>
+          <p class="options-note">Clique em uma tecla e pressione a nova. As demais ações (E, ESC, clique) seguem fixas.</p>
+          <div class="pause-actions"><button id="options-reset" class="secondary-button">RESTAURAR PADRÕES</button><button id="options-back" class="primary-button">VOLTAR AO MENU</button></div>
+        </section>
+
+        <section id="controls-menu-view" class="hidden" aria-label="Controles do jogo">
+          <div class="eyebrow">GUIA DO JOGADOR</div>
+          <h2>CONTROLES</h2>
+          <p>Consulte os comandos da pizzaria quando precisar.</p>
+          <div class="controls-sections">
+            <div class="controls-group">
+              <h3>Movimentação</h3>
+              <div class="control-row"><div class="control-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><span>Andar pela pizzaria</span></div>
+              <div class="control-row"><div class="control-keys"><kbd>MOUSE</kbd></div><span>Olhar ao redor</span></div>
+              <div class="control-row"><div class="control-keys"><kbd>SHIFT</kbd></div><span>Correr</span></div>
+            </div>
+            <div class="controls-group">
+              <h3>Objetos e ferramentas</h3>
+              <div class="control-row"><div class="control-keys"><kbd>CLIQUE</kbd></div><span>Pegar objetos e usar ferramentas</span></div>
+              <div class="control-row"><div class="control-keys"><kbd>E</kbd></div><span>Interagir, soltar ou confirmar ações</span></div>
+              <div class="control-row"><div class="control-keys"><kbd>← ↑ ↓ →</kbd></div><span>Ajustar a posição do objeto segurado</span></div>
+              <div class="control-row"><div class="control-keys"><kbd>SHIFT</kbd><kbd>+</kbd><kbd>SETAS</kbd></div><span>Fazer ajustes maiores</span></div>
+              <div class="control-row"><div class="control-keys"><kbd>SCROLL</kbd></div><span>Aproximar ou afastar o objeto</span></div>
+              <div class="control-row"><div class="control-keys"><kbd>PGUP</kbd><kbd>PGDN</kbd></div><span>Ajustar a distância do objeto</span></div>
+              <div class="control-row"><div class="control-keys"><kbd>HOME</kbd></div><span>Centralizar o objeto segurado</span></div>
+              <div class="control-row"><div class="control-keys"><kbd>R</kbd></div><span>Girar o objeto</span></div>
+            </div>
+            <div class="controls-group">
+              <h3>Preparo da pizza</h3>
+              <div class="control-row"><div class="control-keys"><kbd>CLIQUE + MOVER</kbd></div><span>Usar rolo, molho, queijo e coberturas</span></div>
+              <div class="control-row"><div class="control-keys"><kbd>4 CLIQUES</kbd></div><span>Cortar a pizza em 8 fatias</span></div>
+              <div class="control-row"><div class="control-keys"><kbd>[</kbd><kbd>]</kbd></div><span>Diminuir ou aumentar a temperatura mirando no forno</span></div>
+            </div>
+            <div class="controls-group">
+              <h3>Menu</h3>
+              <div class="control-row"><div class="control-keys"><kbd>ESC</kbd></div><span>Abrir o menu e pausar o jogo</span></div>
+            </div>
+          </div>
+          <button id="back-to-pause-button" class="secondary-button controls-back-button">VOLTAR AO MENU</button>
+        </section>
+      </div>
+    </div>
+
+    <div id="stock-alert" class="stock-alert hidden" role="status"></div>
+
+    <div id="hud" class="hud hidden">
+      <div class="hud-brand">
+        <span class="mini-mark">O</span>
+        <div class="hud-brand-copy"><strong>OLD PIZZA’S</strong><small id="hud-day">DIA 01 • SEGUNDA-FEIRA</small></div>
+        <div class="hud-clock" aria-label="Horário do jogo">
+          <span class="hud-clock-icon">◷</span>
+          <div><small>HORÁRIO</small><strong id="hud-time">08:00</strong></div>
+          <span id="hud-period" class="hud-period">MANHÃ</span>
+        </div>
+      </div>
+      <div id="hud-status" class="hud-status is-open"><span class="status-dot"></span><span id="hud-status-text">PIZZARIA ABERTA</span></div>
+      <div class="hud-financial"><span>💰 <b id="hud-balance">R$ 500,00</b></span><span id="hud-reputation">★★★☆☆ 62/100</span></div>
+    </div>
+
+
+    <aside id="tutorial-coach" class="tutorial-coach hidden" aria-live="polite" aria-label="Tutorial prático guiado">
+      <div class="tutorial-coach-flash" aria-hidden="true"><span>✓</span> ETAPA CONCLUÍDA</div>
+      <header class="tutorial-coach-header">
+        <div>
+          <small id="tutorial-coach-kicker">ETAPA 1 DE 20</small>
+          <strong>APRENDENDO A PIZZARIA</strong>
+        </div>
+        <span id="tutorial-coach-group" class="tutorial-coach-group">BÁSICO</span>
+      </header>
+      <div class="tutorial-coach-track"><i id="tutorial-coach-progress-fill"></i></div>
+      <div class="tutorial-coach-counter-row"><span id="tutorial-coach-counter">01 / 20</span><span>PROGRESSO</span></div>
+      <div id="tutorial-coach-step" class="tutorial-coach-step">
+        <div class="tutorial-coach-body">
+          <div id="tutorial-coach-icon" class="tutorial-coach-icon">🚶</div>
+          <div class="tutorial-coach-copy">
+            <h2 id="tutorial-coach-title">Conheça a cozinha</h2>
+            <p id="tutorial-coach-description">Dê uma volta para ver onde ficam a massa e os utensílios.</p>
+          </div>
+        </div>
+        <div class="tutorial-coach-task">
+          <span class="tutorial-coach-check" aria-hidden="true"></span>
+          <div>
+            <small>SUA TAREFA</small>
+            <strong id="tutorial-coach-task">Ande pela cozinha com W, A, S e D.</strong>
+            <div id="tutorial-coach-keys" class="tutorial-coach-keys"></div>
+          </div>
+        </div>
+        <p id="tutorial-coach-hint" class="tutorial-coach-hint"><b>DICA</b><span></span></p>
+      </div>
+      <footer class="tutorial-coach-footer"><span>ESC pausa o jogo. O guia avança sozinho quando você cumpre a tarefa.</span><button id="tutorial-coach-exit-button" class="tutorial-coach-skip">PULAR TUTORIAL</button></footer>
+    </aside>
+    <div id="tutorial-marker" class="tutorial-marker hidden" aria-hidden="true"><span class="tutorial-marker-arrow">▼</span><span id="tutorial-marker-label" class="tutorial-marker-label"></span></div>
+
+    <div id="finance-screen" class="screen-layer finance-screen hidden" role="dialog" aria-modal="true" aria-labelledby="finance-title">
+      <div class="finance-card">
+        <header class="finance-header">
+          <div class="finance-brand"><span>💼</span><div><small>GESTÃO DA PIZZARIA</small><h2 id="finance-title">PAINEL FINANCEIRO</h2></div></div>
+          <div class="finance-header-actions"><span id="finance-day-label">EXPEDIENTE 01</span><button id="finance-close-button" class="secondary-button">VOLTAR AO MENU</button></div>
+        </header>
+
+        <section class="finance-overview">
+          <article class="finance-stat finance-stat-balance"><small>SALDO DISPONÍVEL</small><strong id="finance-balance">R$ 500,00</strong></article>
+          <article class="finance-stat"><small>FATURAMENTO DO DIA</small><strong id="finance-sales">R$ 0,00</strong></article>
+          <article class="finance-stat"><small>GORJETAS</small><strong id="finance-tips">R$ 0,00</strong></article>
+          <article class="finance-stat"><small>CUSTO DOS INGREDIENTES</small><strong id="finance-ingredients">R$ 0,00</strong></article>
+          <article class="finance-stat"><small>DESPESAS OPERACIONAIS</small><strong id="finance-expenses">R$ 0,00</strong></article>
+          <article class="finance-stat"><small>LUCRO LÍQUIDO DO DIA</small><strong id="finance-profit">R$ 0,00</strong></article>
+          <article class="finance-stat"><small>LUCRO ACUMULADO</small><strong id="finance-lifetime-profit">R$ 0,00</strong></article>
+        </section>
+
+        <section class="finance-reputation-strip">
+          <div><small>REPUTAÇÃO</small><strong id="finance-reputation">62/100</strong></div>
+          <div><small>MÉDIA DOS CLIENTES</small><strong id="finance-rating">Ainda sem avaliações</strong></div>
+          <div><small>PIZZAS VENDIDAS HOJE</small><strong id="finance-orders">0</strong></div>
+          <div><small>RECEITA MAIS VENDIDA</small><strong id="finance-top-recipe">Ainda sem vendas</strong></div>
+        </section>
+
+        <div class="finance-columns">
+          <section class="finance-section"><header><div><small>REGISTROS REAIS</small><h3>HISTÓRICO DE VENDAS</h3></div><span>🧾</span></header><div id="finance-sales-list" class="finance-list"></div></section>
+          <section class="finance-section"><header><div><small>CONTROLE DE CUSTOS</small><h3>DESPESAS E INSUMOS</h3></div><span>📉</span></header><div id="finance-expense-list" class="finance-list"></div></section>
+        </div>
+
+        <div class="finance-columns finance-bottom-columns">
+          <section class="finance-section"><header><div><small>EVOLUÇÃO DO NEGÓCIO</small><h3>REPUTAÇÃO</h3></div><span>⭐</span></header><div id="finance-reputation-history" class="reputation-history"></div></section>
+          <section class="finance-section"><header><div><small>DIAS ANTERIORES</small><h3>FECHAMENTOS</h3></div><span>📊</span></header><div id="finance-reports-list" class="finance-list"></div></section>
+        </div>
+
+        <footer class="finance-footer">
+          <p id="finance-notice">Os valores serão registrados conforme os pedidos forem concluídos.</p>
+          <button id="finance-close-day-button" class="primary-button">FECHAR EXPEDIENTE E REGISTRAR DESPESAS</button>
+        </footer>
+      </div>
+    </div>
+
+    <div id="management-screen" class="screen-layer finance-screen management-screen hidden" role="dialog" aria-modal="true" aria-labelledby="management-title">
+      <div class="finance-card management-card">
+        <div class="pc-desktop" aria-label="Área de trabalho">
+          <button type="button" class="pc-icon" data-management-tab="overview" title="Visão geral"><span class="pc-art pc-art-overview" aria-hidden="true">📊</span><span class="pc-label">Visão geral</span></button>
+          <button type="button" class="pc-icon" data-management-tab="inventory" title="Estoque"><span class="pc-art pc-art-inventory" aria-hidden="true">📦</span><span class="pc-label">Estoque</span></button>
+          <button type="button" class="pc-icon" data-management-tab="suppliers" title="Fornecedores"><span class="pc-art pc-art-suppliers" aria-hidden="true">🚚</span><span class="pc-label">Fornecedores</span></button>
+          <button type="button" class="pc-icon" data-management-tab="equipment" title="Equipamentos"><span class="pc-art pc-art-equipment" aria-hidden="true">🛠️</span><span class="pc-label">Equipamentos</span></button>
+          <button type="button" class="pc-icon" data-management-tab="staff" title="Funcionários"><span class="pc-art pc-art-staff" aria-hidden="true">👥</span><span class="pc-label">Funcionários</span></button>
+          <button type="button" class="pc-icon hidden" data-management-tab="customization" title="Personalização"><span class="pc-art pc-art-customization" aria-hidden="true">🪴</span><span class="pc-label">Personalização</span></button>
+          <button type="button" class="pc-icon" data-pc="shutdown" title="Desligar"><span class="pc-art pc-art-off" aria-hidden="true">⏻</span><span class="pc-label">Desligar</span></button>
+        </div>
+        <div class="pc-window">
+        <header class="finance-header">
+          <div class="finance-brand"><span>🏪</span><div><small>PAINEL DO NEGÓCIO</small><h2 id="management-title">ADMINISTRAÇÃO DA PIZZARIA</h2></div></div>
+          <div class="finance-header-actions"><span>GESTÃO • ESTOQUE • OPERAÇÃO</span><button id="management-close-button" class="secondary-button">VOLTAR AO MENU</button><div class="pc-winbtns"><button type="button" data-pc="minimize" title="Minimizar">—</button><button type="button" data-pc="close" title="Fechar janela">✕</button></div></div>
+        </header>
+        <nav class="management-tabs" aria-label="Seções da administração">
+          <button class="management-tab active" data-management-tab="overview">Visão geral</button>
+          <button class="management-tab" data-management-tab="inventory">Estoque</button>
+          <button class="management-tab" data-management-tab="suppliers">Fornecedores</button>
+          <button class="management-tab" data-management-tab="equipment">Equipamentos</button>
+          <button class="management-tab" data-management-tab="staff">Funcionários</button>
+          <button class="management-tab hidden" data-management-tab="customization">Personalização</button>
+        </nav>
+        <div id="management-content" class="management-content"></div>
+        <footer class="management-footer"><p id="management-notice">Compras, melhorias e consumo são registrados no sistema financeiro.</p><span>Os dados são salvos automaticamente neste navegador.</span></footer>
+        </div>
+        <div class="pc-startmenu hidden" role="menu">
+          <strong>Old Pizza’s · Gerência</strong>
+          <button type="button" class="pc-start-item" data-management-tab="overview" title="Visão geral"><span class="pc-art pc-art-overview" aria-hidden="true">📊</span><span class="pc-label">Visão geral</span></button>
+          <button type="button" class="pc-start-item" data-management-tab="inventory" title="Estoque"><span class="pc-art pc-art-inventory" aria-hidden="true">📦</span><span class="pc-label">Estoque</span></button>
+          <button type="button" class="pc-start-item" data-management-tab="suppliers" title="Fornecedores"><span class="pc-art pc-art-suppliers" aria-hidden="true">🚚</span><span class="pc-label">Fornecedores</span></button>
+          <button type="button" class="pc-start-item" data-management-tab="equipment" title="Equipamentos"><span class="pc-art pc-art-equipment" aria-hidden="true">🛠️</span><span class="pc-label">Equipamentos</span></button>
+          <button type="button" class="pc-start-item" data-management-tab="staff" title="Funcionários"><span class="pc-art pc-art-staff" aria-hidden="true">👥</span><span class="pc-label">Funcionários</span></button>
+          <button type="button" class="pc-start-item hidden" data-management-tab="customization" title="Personalização"><span class="pc-art pc-art-customization" aria-hidden="true">🪴</span><span class="pc-label">Personalização</span></button>
+          <button type="button" class="pc-start-item" data-pc="shutdown"><span class="pc-art pc-art-off" aria-hidden="true">⏻</span><span class="pc-label">Desligar</span></button>
+        </div>
+        <div class="pc-taskbar">
+          <button type="button" class="pc-start" data-pc="start" title="Iniciar">🍕</button>
+          <div class="pc-pinned">
+          <button type="button" class="pc-task" data-management-tab="overview" title="Visão geral"><span class="pc-art pc-art-overview" aria-hidden="true">📊</span><span class="pc-label">Visão geral</span></button>
+          <button type="button" class="pc-task" data-management-tab="inventory" title="Estoque"><span class="pc-art pc-art-inventory" aria-hidden="true">📦</span><span class="pc-label">Estoque</span></button>
+          <button type="button" class="pc-task" data-management-tab="suppliers" title="Fornecedores"><span class="pc-art pc-art-suppliers" aria-hidden="true">🚚</span><span class="pc-label">Fornecedores</span></button>
+          <button type="button" class="pc-task" data-management-tab="equipment" title="Equipamentos"><span class="pc-art pc-art-equipment" aria-hidden="true">🛠️</span><span class="pc-label">Equipamentos</span></button>
+          <button type="button" class="pc-task" data-management-tab="staff" title="Funcionários"><span class="pc-art pc-art-staff" aria-hidden="true">👥</span><span class="pc-label">Funcionários</span></button>
+          <button type="button" class="pc-task hidden" data-management-tab="customization" title="Personalização"><span class="pc-art pc-art-customization" aria-hidden="true">🪴</span><span class="pc-label">Personalização</span></button>
+          </div>
+          <div class="pc-tray"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="Wi-Fi conectado"><path d="M2.5 8.5a14 14 0 0 1 19 0M6 12.5a9 9 0 0 1 12 0M9.5 16.5a4 4 0 0 1 5 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none"/></svg><div class="pc-clock"><strong id="pc-time">08:00</strong><small id="pc-date">DIA 01</small></div></div>
+        </div>
+      </div>
+    </div>
+
+    <section id="order-panel" class="order-panel hidden" aria-label="Pedido do cliente atual">
+      <div class="order-panel-heading">
+        <span class="order-icon">🍕</span>
+        <div><strong id="order-number">PEDIDO #001</strong><small id="order-status">AGUARDANDO PREPARO</small></div>
+        <span class="order-live-dot"></span>
+      </div>
+      <h3 id="order-title">Pizza Especial</h3>
+      <div class="order-subheading"><span>INGREDIENTES</span><span id="order-quantity">5 itens</span></div>
+      <div class="order-price-row"><span>VALOR DO PEDIDO</span><strong id="order-price">R$ 32,00</strong></div>
+      <div id="order-ingredients" class="order-ingredients"></div>
+      <div class="order-timer-row"><span>ESPERA</span><strong id="order-timer">00:00</strong></div>
+      <div class="patience-track"><div id="order-patience-bar"></div></div>
+      <div class="order-footer"><span id="order-patience-label">CLIENTE PACIENTE</span><span id="order-queue-count">FILA: 1</span></div>
+    </section>
+
+    <section id="order-result" class="order-result hidden" aria-live="polite">
+      <div class="result-eyebrow">ATENDIMENTO CONCLUÍDO</div>
+      <h3>PEDIDO FINALIZADO!</h3>
+      <div id="result-stars" class="result-stars">★★★★★</div>
+      <p id="result-mood">Cliente satisfeito!</p>
+      <div id="result-stats" class="result-stats"></div>
+      <div id="result-notes" class="result-notes"></div>
+    </section>
+
+    <div id="crosshair" class="crosshair hidden"><span></span><i></i></div>
+
+    <div id="interaction-prompt" class="interaction-prompt hidden">
+      <div class="key-hint">E</div>
+      <div><strong id="interaction-title">Estação de preparo</strong><small id="interaction-subtitle">Interagir</small></div>
+    </div>
+
+    <section id="pizza-progress-panel" class="pizza-progress-panel hidden" aria-label="Progresso da pizza">
+      <div class="panel-heading"><span class="panel-icon">🍕</span><div><strong>PIZZA EM PREPARO</strong><small>ETAPAS DE PRODUÇÃO</small></div></div>
+      <div class="pizza-step"><div class="step-label"><span>01 · Abrir a massa (vai e volta)</span><b id="progress-rolled">0%</b></div><div class="progress-track"><div id="bar-rolled" class="progress-fill"></div></div></div>
+      <div class="pizza-step"><div class="step-label"><span>02 · Espalhar molho</span><b id="progress-sauce">0%</b></div><div class="progress-track"><div id="bar-sauce" class="progress-fill"></div></div></div>
+      <div class="pizza-step"><div class="step-label"><span>03 · Adicionar queijo</span><b id="progress-cheese">0%</b></div><div class="progress-track"><div id="bar-cheese" class="progress-fill"></div></div></div>
+      <div class="pizza-step"><div class="step-label"><span>04 · Cobrir com ingredientes</span><b id="progress-toppings">0%</b></div><div class="progress-track"><div id="bar-toppings" class="progress-fill"></div></div></div>
+      <p class="panel-note">Passe as coberturas em faixas, preenchendo toda a superfície. Cada etapa deve alcançar 100% da superfície para levar ao forno.</p>
+    </section>
+
+    <section id="oven-panel" class="oven-panel hidden" aria-label="Painel do forno">
+      <div class="oven-panel-heading"><span>🔥</span><div><strong>FORNO A LENHA</strong><small id="oven-state">AGUARDANDO PIZZA</small></div></div>
+      <div class="oven-readings">
+        <div><small>ALVO</small><strong id="oven-temp-target">230°C</strong></div>
+        <div><small>ATUAL</small><strong id="oven-temp-current">230°C</strong></div>
+        <div><small>TEMPO</small><strong id="oven-timer">--:--</strong></div>
+      </div>
+      <div class="oven-progress-track"><div id="oven-progress-bar"></div></div>
+      <div class="oven-panel-footer"><span id="oven-door-status">PORTA FECHADA</span><span> [ / ] TEMPERATURA</span></div>
+    </section>
+
+    <section id="finishing-panel" class="finishing-panel hidden" aria-label="Finalização da pizza">
+      <div class="finishing-heading"><span>📦</span><div><strong>FINALIZAÇÃO</strong><small id="finish-status">AGUARDANDO PIZZA</small></div></div>
+      <div class="finishing-row"><span>Quantidade fixa</span><strong id="finish-slices">8</strong></div>
+      <div class="finishing-row"><span>Cortes realizados</span><strong id="finish-cuts">0 / 4</strong></div>
+      <div class="finishing-track"><div id="finish-cuts-bar"></div></div>
+      <div class="finishing-row"><span>Fatias na caixa</span><strong id="finish-packed">0 / 8</strong></div>
+      <div class="finishing-track"><div id="finish-packed-bar"></div></div>
+      <p id="finish-help">Retire a pizza do forno e leve-a à bancada de finalização.</p>
+    </section>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+
+
+    <div id="error-screen" class="screen-layer hidden">
+      <div class="pause-card error-card">
+        <h2>Não foi possível iniciar</h2>
+        <p id="error-message">Verifique se seu navegador suporta WebGL.</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Se a biblioteca 3D (CDN) não carregar, avisa em vez de ficar parado na tela de carregamento.
+    function avisarFalhaCdn() {
+      const card = document.querySelector('#loading-screen .loading-card');
+      if (card) card.insertAdjacentHTML('beforeend', '<p role="alert">Não foi possível carregar a biblioteca 3D. Verifique a internet e recarregue a página.</p>');
+    }
+  </script>
+  <script type="module" src="./js/main.js" onerror="avisarFalhaCdn()"></script>
+  <script type="module" src="./js/startScreen.js"></script>
+</body>
+</html>

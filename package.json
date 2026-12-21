@@ -1,0 +1,11 @@
+{
+  "name": "pizza-master-3d",
+  "version": "0.20.0",
+  "private": true,
+  "description": "Old Pizza’s: simulador 3D de pizzaria com estoque, fornecedores, entregas, equipamentos, funcionários, tutorial prático guiado, relógio do jogo, economia e administração",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node --test"
+  },
+  "type": "module"
+}
